@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CekSehat - Pengecekan Kesehatan Interaktif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi Slider Input agar lebih modern & mudah disentuh */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 9999px;
+            outline: none;
+            transition: background 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #0d9488;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.4);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #0f766e;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #0d9488;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(13, 148, 136, 0.4);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        /* Animasi halus untuk gauge SVG */
+        .gauge-progress {
+            transition: stroke-dashoffset 0.7s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.5s ease;
+        }
+
+        /* Smooth fade in untuk kartu hasil */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease forwards;
+        }
+
+        /* Scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
+                    <!-- Ikon Jantung / Kesehatan SVG -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                        <path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight leading-none">Aplikasi <span class="text-teal-600">SILANG</span></h1>
+                    <p class="text-[11px] font-medium text-slate-500 mt-0.5">Simulator & Analisis Risiko Kesehatan</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btnReset" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Reset Ideal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Baris Simulasi Kasus Cepat -->
+        <section class="mb-6 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <span>Simulasi Kasus Cepat:</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="applyPreset('sehat')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
+                    ✓ Contoh Sehat
+                </button>
+                <button type="button" onclick="applyPreset('diabetes')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer">
+                    ⚠ Risiko Diabetes
+                </button>
+                <button type="button" onclick="applyPreset('kolesterol')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
+                    ⚠ Kolesterol & Hipertensi
+                </button>
+                <button type="button" onclick="applyPreset('begadang')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer">
+                    ☾ Kurang Tidur & Dehidrasi
+                </button>
+            </div>
+        </section>
+
+        <!-- Grid Utama: Panel Input (Kiri) & Hasil Analisis (Kanan) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- KOLOM KIRI: Panel Input Parameter -->
+            <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-5 pb-3 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Parameter Tubuh & Gaya Hidup</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Geser slider atau ubah angka untuk melihat hasil langsung.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- 1. Profil Dasar: Usia & Jenis Kelamin -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-slate-50/70 p-3.5 rounded-2xl border border-slate-100">
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="inputAge" class="text-xs font-semibold text-slate-700">Usia</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="numAge" min="10" max="90" value="25" class="w-14 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <span class="text-xs text-slate-500">thn</span>
+                                </div>
+                            </div>
+                            <input type="range" id="inputAge" min="10" max="90" value="25">
+                        </div>
+
+                        <div class="bg-slate-50/70 p-3.5 rounded-2xl border border-slate-100 flex flex-col justify-between">
+                            <label class="text-xs font-semibold text-slate-700 mb-2">Jenis Kelamin</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="genderMale" onclick="setGender('L')" class="py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-teal-600 text-white border-teal-600 shadow-sm">
+                                    Laki-laki
+                                </button>
+                                <button type="button" id="genderFemale" onclick="setGender('P')" class="py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+                                    Perempuan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Berat & Tinggi Badan (IMT Otomatis) -->
+                    <div class="bg-teal-50/40 p-4 rounded-2xl border border-teal-100/80 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-teal-800 uppercase tracking-wider">Antropometri & IMT</span>
+                            <span id="liveBmiBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">IMT: 22.0 (Normal)</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="inputWeight" class="text-xs font-semibold text-slate-700">Berat Badan</label>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" id="numWeight" min="30" max="150" value="65" class="w-14 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                        <span class="text-xs text-slate-500">kg</span>
+                                    </div>
+                                </div>
+                                <input type="range" id="inputWeight" min="30" max="150" value="65">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="inputHeight" class="text-xs font-semibold text-slate-700">Tinggi Badan</label>
+                                    <div class="flex items-center gap-1">
+                                        <input type="number" id="numHeight" min="120" max="220" value="172" class="w-14 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                        <span class="text-xs text-slate-500">cm</span>
+                                    </div>
+                                </div>
+                                <input type="range" id="inputHeight" min="120" max="220" value="172">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Asupan Kalori Harian -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="inputCalories" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-orange-400"></span> Asupan Kalori Harian
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="numCalories" min="800" max="4000" step="50" value="2000" class="w-16 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <span class="text-xs text-slate-500">kkal</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inputCalories" min="800" max="4000" step="50" value="2000">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>800</span>
+                            <span class="text-teal-600 font-medium">Ideal: 1800–2400</span>
+                            <span>4000</span>
+                        </div>
+                    </div>
+
+                    <!-- 4. Kadar Gula Darah -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="inputSugar" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-rose-400"></span> Gula Darah
+                                <select id="sugarType" class="ml-1 text-[10px] font-medium bg-slate-100 border border-slate-200 rounded-md px-1.5 py-0.5 text-slate-600 focus:outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer">
+                                    <option value="puasa">Puasa</option>
+                                    <option value="sewaktu">Sewaktu</option>
+                                </select>
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="numSugar" min="50" max="350" value="95" class="w-16 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <span class="text-xs text-slate-500">mg/dL</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inputSugar" min="50" max="350" value="95">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>50</span>
+                            <span id="sugarHint" class="text-teal-600 font-medium">Normal Puasa: 70–100 mg/dL</span>
+                            <span>350</span>
+                        </div>
+                    </div>
+
+                    <!-- 5. Kadar Kolesterol Total -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="inputCholesterol" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span> Kolesterol Total
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="numCholesterol" min="100" max="350" value="175" class="w-16 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <span class="text-xs text-slate-500">mg/dL</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inputCholesterol" min="100" max="350" value="175">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>100</span>
+                            <span class="text-teal-600 font-medium">Normal: &lt; 200 mg/dL</span>
+                            <span>350</span>
+                        </div>
+                    </div>
+
+                    <!-- 6. Tekanan Darah (Sistolik / Diastolik) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="inputSys" class="text-xs font-semibold text-slate-700">Sistolik (Atas)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="numSys" min="80" max="220" value="118" class="w-14 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <span class="text-[10px] text-slate-500">mmHg</span>
+                                </div>
+                            </div>
+                            <input type="range" id="inputSys" min="80" max="220" value="118">
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="inputDia" class="text-xs font-semibold text-slate-700">Diastolik (Bawah)</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="numDia" min="50" max="140" value="78" class="w-14 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <span class="text-[10px] text-slate-500">mmHg</span>
+                                </div>
+                            </div>
+                            <input type="range" id="inputDia" min="50" max="140" value="78">
+                        </div>
+                    </div>
+
+                    <!-- 7. Jam Tidur & Konsumsi Air Putih -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="inputSleep" class="text-xs font-semibold text-slate-700">Jam Tidur / Hari</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="numSleep" min="2" max="12" step="0.5" value="7.5" class="w-14 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <span class="text-xs text-slate-500">jam</span>
+                                </div>
+                            </div>
+                            <input type="range" id="inputSleep" min="2" max="12" step="0.5" value="7.5">
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label for="inputWater" class="text-xs font-semibold text-slate-700">Air Putih / Hari</label>
+                                <div class="flex items-center gap-1">
+                                    <input type="number" id="numWater" min="1" max="15" value="8" class="w-14 text-right text-sm font-bold text-teal-700 bg-white border border-slate-200 rounded-lg px-1.5 py-0.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <span class="text-xs text-slate-500">gelas</span>
+                                </div>
+                            </div>
+                            <input type="range" id="inputWater" min="1" max="15" value="8">
+                        </div>
+                    </div>
+
+                    <!-- Tombol Analisis Kesehatan -->
+                    <button type="button" id="btnAnalyze" class="w-full py-3.5 px-4 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold rounded-2xl shadow-lg shadow-teal-600/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer mt-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Analisis Kesehatan Sekarang
+                    </button>
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: Hasil Analisis & Rekomendasi -->
+            <div class="lg:col-span-7 space-y-6" id="resultSection">
+
+                <!-- Kartu 1: Skor Kesehatan & Status Utama -->
+                <div id="scoreCard" class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 relative overflow-hidden">
+                    <!-- Aksen background lembut -->
+                    <div id="scoreGlow" class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-emerald-100/60 blur-2xl pointer-events-none"></div>
+
+                    <div class="flex flex-col sm:flex-row items-center gap-6 relative z-10">
+                        <!-- Circular SVG Gauge -->
+                        <div class="relative w-40 h-40 shrink-0 flex items-center justify-center">
+                            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="52" fill="none" stroke="#f1f5f9" stroke-width="11" />
+                                <circle id="gaugeCircle" cx="60" cy="60" r="52" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round"
+                                    stroke-dasharray="326.73" stroke-dashoffset="32.67" class="gauge-progress" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span id="healthScore" class="text-4xl font-extrabold text-slate-900 tracking-tight">95</span>
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Skor / 100</span>
+                            </div>
+                        </div>
+
+                        <!-- Status Text & Summary -->
+                        <div class="text-center sm:text-left flex-1">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2.5" id="statusBadge">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500" id="statusDot"></span>
+                                <span id="statusTitle">SEHAT</span>
+                            </div>
+                            <h3 id="statusHeadline" class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Kondisi Tubuh Anda Sangat Baik</h3>
+                            <p id="statusDescription" class="text-sm text-slate-600 leading-relaxed">
+                                Sebagian besar indikator metabolisme, tekanan darah, dan gaya hidup Anda berada dalam rentang ideal. Pertahankan pola hidup sehat ini!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kartu 2: Ringkasan Data Hasil Input & Indikator per Parameter -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            Ringkasan Indikator Parameter
+                        </h3>
+                        <span class="text-xs text-slate-400 font-medium">Real-time</span>
+                    </div>
+
+                    <div id="parameterCards" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <!-- Kartu indikator diisi secara dinamis oleh JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Kartu 3: Analisis Risiko Penyakit Otomatis -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                            Analisis Risiko Penyakit
+                        </h3>
+                        <span id="riskCountBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0 Risiko</span>
+                    </div>
+
+                    <div id="riskList" class="space-y-3">
+                        <!-- Daftar risiko diisi secara dinamis oleh JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Kartu 4: Rekomendasi & Solusi Praktis -->
+                <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                            </svg>
+                            Rekomendasi & Solusi Praktis
+                        </h3>
+                    </div>
+
+                    <div id="recommendationList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Rekomendasi diisi secara dinamis oleh JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Disclaimer Medis -->
+        <footer class="mt-10 bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex items-start gap-3">
+            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div class="text-xs text-amber-900/90 leading-relaxed">
+                <strong class="font-bold">Disclaimer Medis:</strong> Aplikasi <strong>SILANG</strong> ini bersifat <em>simulasi dan edukasi saja yah!!</em> dan untuk membantu meningkatkan kesadaran akan gaya hidup sehat. Skor, analisis risiko penyakit, serta rekomendasi yang ditampilkan <strong>bukan merupakan diagnosis medis yang di resmikan, okaaiii</strong> dan juga tidak dapat menggantikan pemeriksaan maupun saran dari dokter atau tenaga kesehatan profesional. Terimaa Kasihhh Siisii dan Molanggg
+            </div>
+        </footer>
+    </main>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // State Aplikasi
+        let currentGender = 'L';
+
+        // Daftar pemetaan slider dengan input angka
+        const inputPairs = [
+            { range: 'inputAge', num: 'numAge' },
+            { range: 'inputWeight', num: 'numWeight' },
+            { range: 'inputHeight', num: 'numHeight' },
+            { range: 'inputCalories', num: 'numCalories' },
+            { range: 'inputSugar', num: 'numSugar' },
+            { range: 'inputCholesterol', num: 'numCholesterol' },
+            { range: 'inputSys', num: 'numSys' },
+            { range: 'inputDia', num: 'numDia' },
+            { range: 'inputSleep', num: 'numSleep' },
+            { range: 'inputWater', num: 'numWater' }
+        ];
+
+        // Inisialisasi Event Listener Sinkronisasi Slider <-> Angka
+        inputPairs.forEach(pair => {
+            const rangeEl = document.getElementById(pair.range);
+            const numEl = document.getElementById(pair.num);
+
+            rangeEl.addEventListener('input', () => {
+                numEl.value = rangeEl.value;
+                analyzeHealth();
+            });
+
+            numEl.addEventListener('input', () => {
+                let val = parseFloat(numEl.value);
+                const min = parseFloat(rangeEl.min);
+                const max = parseFloat(rangeEl.max);
+                if (!isNaN(val)) {
+                    if (val < min) val = min;
+                    if (val > max) val = max;
+                    rangeEl.value = val;
+                    analyzeHealth();
+                }
+            });
+        });
+
+        // Ganti tipe gula darah (Puasa / Sewaktu)
+        document.getElementById('sugarType').addEventListener('change', (e) => {
+            const hint = document.getElementById('sugarHint');
+            if (e.target.value === 'puasa') {
+                hint.textContent = 'Normal Puasa: 70–100 mg/dL';
+            } else {
+                hint.textContent = 'Normal Sewaktu: < 140 mg/dL';
+            }
+            analyzeHealth();
+        });
+
+        // Tombol Reset ke nilai ideal
+        document.getElementById('btnReset').addEventListener('click', () => {
+            applyPreset('sehat');
+        });
+
+        // Tombol Analisis Kesehatan (memberi efek scroll halus pada mobile & refresh)
+        document.getElementById('btnAnalyze').addEventListener('click', () => {
+            analyzeHealth();
+            if (window.innerWidth < 1024) {
+                document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            const scoreCard = document.getElementById('scoreCard');
+            scoreCard.classList.remove('animate-fade-in');
+            void scoreCard.offsetWidth; // trigger reflow
+            scoreCard.classList.add('animate-fade-in');
+        });
+
+        // Fungsi Pilih Jenis Kelamin
+        function setGender(gender) {
+            currentGender = gender;
+            const btnM = document.getElementById('genderMale');
+            const btnF = document.getElementById('genderFemale');
+
+            if (gender === 'L') {
+                btnM.className = 'py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-teal-600 text-white border-teal-600 shadow-sm';
+                btnF.className = 'py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+            } else {
+                btnF.className = 'py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-teal-600 text-white border-teal-600 shadow-sm';
+                btnM.className = 'py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+            }
+            analyzeHealth();
+        }
+
+        // Fungsi Helper set nilai slider & angka
+        function setVal(rangeId, numId, value) {
+            document.getElementById(rangeId).value = value;
+            document.getElementById(numId).value = value;
+        }
+
+        // Fungsi Preset Simulasi Kasus Cepat
+        function applyPreset(type) {
+            if (type === 'sehat') {
+                setGender('L');
+                setVal('inputAge', 'numAge', 25);
+                setVal('inputWeight', 'numWeight', 65);
+                setVal('inputHeight', 'numHeight', 172);
+                setVal('inputCalories', 'numCalories', 2000);
+                document.getElementById('sugarType').value = 'puasa';
+                document.getElementById('sugarHint').textContent = 'Normal Puasa: 70–100 mg/dL';
+                setVal('inputSugar', 'numSugar', 90);
+                setVal('inputCholesterol', 'numCholesterol', 170);
+                setVal('inputSys', 'numSys', 116);
+                setVal('inputDia', 'numDia', 76);
+                setVal('inputSleep', 'numSleep', 7.5);
+                setVal('inputWater', 'numWater', 8);
+            } else if (type === 'diabetes') {
+                setGender('P');
+                setVal('inputAge', 'numAge', 46);
+                setVal('inputWeight', 'numWeight', 84);
+                setVal('inputHeight', 'numHeight', 160);
+                setVal('inputCalories', 'numCalories', 2950);
+                document.getElementById('sugarType').value = 'puasa';
+                document.getElementById('sugarHint').textContent = 'Normal Puasa: 70–100 mg/dL';
+                setVal('inputSugar', 'numSugar', 215);
+                setVal('inputCholesterol', 'numCholesterol', 235);
+                setVal('inputSys', 'numSys', 136);
+                setVal('inputDia', 'numDia', 86);
+                setVal('inputSleep', 'numSleep', 5.5);
+                setVal('inputWater', 'numWater', 5);
+            } else if (type === 'kolesterol') {
+                setGender('L');
+                setVal('inputAge', 'numAge', 52);
+                setVal('inputWeight', 'numWeight', 88);
+                setVal('inputHeight', 'numHeight', 170);
+                setVal('inputCalories', 'numCalories', 2800);
+                document.getElementById('sugarType').value = 'puasa';
+                document.getElementById('sugarHint').textContent = 'Normal Puasa: 70–100 mg/dL';
+                setVal('inputSugar', 'numSugar', 112);
+                setVal('inputCholesterol', 'numCholesterol', 278);
+                setVal('inputSys', 'numSys', 158);
+                setVal('inputDia', 'numDia', 98);
+                setVal('inputSleep', 'numSleep', 6);
+                setVal('inputWater', 'numWater', 6);
+            } else if (type === 'begadang') {
+                setGender('L');
+                setVal('inputAge', 'numAge', 23);
+                setVal('inputWeight', 'numWeight', 56);
+                setVal('inputHeight', 'numHeight', 170);
+                setVal('inputCalories', 'numCalories', 1450);
+                document.getElementById('sugarType').value = 'sewaktu';
+                document.getElementById('sugarHint').textContent = 'Normal Sewaktu: < 140 mg/dL';
+                setVal('inputSugar', 'numSugar', 66);
+                setVal('inputCholesterol', 'numCholesterol', 180);
+                setVal('inputSys', 'numSys', 105);
+                setVal('inputDia', 'numDia', 68);
+                setVal('inputSleep', 'numSleep', 4);
+                setVal('inputWater', 'numWater', 3);
+            }
+            analyzeHealth();
+        }
+
+        // FUNGSI UTAMA ANALISIS KESEHATAN
+        function analyzeHealth() {
+            const age = parseFloat(document.getElementById('inputAge').value);
+            const weight = parseFloat(document.getElementById('inputWeight').value);
+            const height = parseFloat(document.getElementById('inputHeight').value);
+            const calories = parseFloat(document.getElementById('inputCalories').value);
+            const sugar = parseFloat(document.getElementById('inputSugar').value);
+            const sugarType = document.getElementById('sugarType').value;
+            const cholesterol = parseFloat(document.getElementById('inputCholesterol').value);
+            const sys = parseFloat(document.getElementById('inputSys').value);
+            const dia = parseFloat(document.getElementById('inputDia').value);
+            const sleep = parseFloat(document.getElementById('inputSleep').value);
+            const water = parseFloat(document.getElementById('inputWater').value);
+
+            // Hitung IMT / BMI
+            const heightM = height / 100;
+            const bmi = weight / (heightM * heightM);
+
+            // Skor awal 100, lalu dikurangi berdasarkan penyimpangan
+            let score = 100;
+            const paramSummaries = [];
+            const risks = [];
+            const recommendations = [];
+
+            // 1. Evaluasi IMT / BMI
+            let bmiStatus = 'Normal';
+            let bmiColor = 'emerald';
+            if (bmi < 18.5) {
+                score -= 10;
+                bmiStatus = 'Kurus';
+                bmiColor = 'amber';
+                recommendations.push({
+                    title: 'Tingkatkan Gizi Seimbang',
+                    desc: 'IMT Anda berada di bawah ideal. Perbanyak asupan protein berkualitas, karbohidrat kompleks, dan lemak sehat.',
+                    category: 'Pola Makan'
+                });
+            } else if (bmi >= 25 && bmi < 30) {
+                score -= 12;
+                bmiStatus = 'Berlebih';
+                bmiColor = 'amber';
+                risks.push({
+                    title: 'Risiko Kelebihan Berat Badan (Overweight)',
+                    level: 'Sedang',
+                    desc: 'Berat badan berlebih dapat meningkatkan beban kerja jantung dan memicu gangguan metabolisme.'
+                });
+                recommendations.push({
+                    title: 'Defisit Kalori & Kardio Ringan',
+                    desc: 'Kurangi 300–500 kkal/hari dan lakukan jalan cepat atau bersepeda minimal 30 menit, 5x seminggu.',
+                    category: 'Olahraga'
+                });
+            } else if (bmi >= 30) {
+                score -= 22;
+                bmiStatus = 'Obesitas';
+                bmiColor = 'rose';
+                risks.push({
+                    title: 'Risiko Obesitas & Sindrom Metabolik',
+                    level: 'Tinggi',
+                    desc: 'IMT ≥ 30 meningkatkan risiko diabetes tipe 2, tekanan darah tinggi, kolesterol tinggi, dan gangguan sendi.'
+                });
+                recommendations.push({
+                    title: 'Program Penurunan Berat Badan Terukur',
+                    desc: 'Fokus pada makanan tinggi serat (sayur/buah), hindari minuman manis, dan jadwalkan olahraga rutin.',
+                    category: 'Pola Makan & Olahraga'
+                });
+            }
+
+            // Update Badge IMT di Panel Input
+            const liveBmiBadge = document.getElementById('liveBmiBadge');
+            liveBmiBadge.textContent = `IMT: ${bmi.toFixed(1)} (${bmiStatus})`;
+            liveBmiBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full bg-${bmiColor}-100 text-${bmiColor}-700`;
+
+            paramSummaries.push({
+                label: 'IMT (BMI)',
+                value: bmi.toFixed(1),
+                unit: 'kg/m²',
+                status: bmiStatus,
+                color: bmiColor
+            });
+
+            // 2. Evaluasi Kalori Harian (disesuaikan sedikit dengan jenis kelamin)
+            const idealCalMin = currentGender === 'L' ? 1900 : 1600;
+            const idealCalMax = currentGender === 'L' ? 2600 : 2200;
+            let calStatus = 'Normal';
+            let calColor = 'emerald';
+
+            if (calories < idealCalMin - 300) {
+                score -= 10;
+                calStatus = 'Rendah';
+                calColor = 'amber';
+                recommendations.push({
+                    title: 'Penuhi Kebutuhan Energi Harian',
+                    desc: 'Asupan kalori terlalu rendah berisiko menyebabkan lemas, pusing, dan menurunnya massa otot.',
+                    category: 'Nutrisi'
+                });
+            } else if (calories > idealCalMax && calories <= idealCalMax + 400) {
+                score -= 8;
+                calStatus = 'Waspada';
+                calColor = 'amber';
+            } else if (calories > idealCalMax + 400) {
+                score -= 15;
+                calStatus = 'Tinggi';
+                calColor = 'rose';
+                if (bmi < 30) {
+                    risks.push({
+                        title: 'Risiko Penumpukan Lemak & Obesitas',
+                        level: 'Sedang',
+                        desc: 'Asupan kalori harian yang jauh melebihi kebutuhan tubuh akan disimpan sebagai lemak berlebih.'
+                    });
+                }
+                recommendations.push({
+                    title: 'Kontrol Porsi Makan',
+                    desc: 'Kurangi makanan gorengan, cepat saji, dan camilan tinggi kalori. Gunakan piring yang lebih kecil untuk membantu porsi.',
+                    category: 'Pola Makan'
+                });
+            }
+
+            paramSummaries.push({
+                label: 'Kalori Harian',
+                value: calories.toLocaleString('id-ID'),
+                unit: 'kkal',
+                status: calStatus,
+                color: calColor
+            });
+
+            // 3. Evaluasi Kadar Gula Darah
+            let sugarStatus = 'Normal';
+            let sugarColor = 'emerald';
+            if (sugar < 70) {
+                score -= 15;
+                sugarStatus = 'Rendah';
+                sugarColor = 'amber';
+                risks.push({
+                    title: 'Risiko Hipoglikemia (Gula Darah Rendah)',
+                    level: 'Sedang',
+                    desc: 'Gula darah < 70 mg/dL dapat menyebabkan gemetar, keringat dingin, pusing, hingga kehilangan fokus.'
+                });
+                recommendations.push({
+                    title: 'Atur Jadwal Makan Teratur',
+                    desc: 'Jangan melewatkan jam makan dan siapkan camilan karbohidrat sehat bila merasa lemas.',
+                    category: 'Pola Makan'
+                });
+            } else if ((sugarType === 'puasa' && sugar > 100 && sugar <= 125) || (sugarType === 'sewaktu' && sugar >= 140 && sugar < 200)) {
+                score -= 15;
+                sugarStatus = 'Waspada';
+                sugarColor = 'amber';
+                risks.push({
+                    title: 'Risiko Prediabetes',
+                    level: 'Sedang',
+                    desc: 'Kadar gula darah mulai meningkat di atas normal. Jika tidak dikontrol, dapat berkembang menjadi diabetes.'
+                });
+                recommendations.push({
+                    title: 'Batasi Gula Tambahan',
+                    desc: 'Kurangi konsumsi minuman manis, teh/kopi bergula, dan ganti nasi putih dengan nasi merah atau oatmeal.',
+                    category: 'Kontrol Gula'
+                });
+            } else if ((sugarType === 'puasa' && sugar > 125) || (sugarType === 'sewaktu' && sugar >= 200)) {
+                score -= 28;
+                sugarStatus = 'Tinggi';
+                sugarColor = 'rose';
+                risks.push({
+                    title: 'Risiko Diabetes Melitus',
+                    level: 'Tinggi',
+                    desc: 'Gula darah tinggi berisiko menyebabkan Diabetes Melitus serta komplikasi metabolisme seperti gangguan kolesterol, ginjal, dan pembuluh darah.'
+                });
+                recommendations.push({
+                    title: 'Segera Cek Lab & Kurangi Karbohidrat Sederhana',
+                    desc: 'Hindari gula murni dan makanan manis. Lakukan pemeriksaan HbA1c di fasilitas kesehatan terdekat untuk kepastian.',
+                    category: 'Tindakan Medis'
+                });
+            }
+
+            paramSummaries.push({
+                label: `Gula (${sugarType === 'puasa' ? 'Puasa' : 'Sewaktu'})`,
+                value: sugar,
+                unit: 'mg/dL',
+                status: sugarStatus,
+                color: sugarColor
+            });
+
+            // 4. Evaluasi Kolesterol Total
+            let cholStatus = 'Normal';
+            let cholColor = 'emerald';
+            if (cholesterol >= 200 && cholesterol < 240) {
+                score -= 12;
+                cholStatus = 'Waspada';
+                cholColor = 'amber';
+                risks.push({
+                    title: 'Kolesterol Batas Tinggi',
+                    level: 'Sedang',
+                    desc: 'Kolesterol total mulai berada di ambang atas. Berpotensi menumpuk di dinding pembuluh darah jika berlanjut.'
+                });
+                recommendations.push({
+                    title: 'Perbanyak Serat Larut',
+                    desc: 'Konsumsi oat, apel, alpukat, kacang-kacangan, dan sayuran hijau untuk membantu menurunkan kolesterol secara alami.',
+                    category: 'Pola Makan'
+                });
+            } else if (cholesterol >= 240) {
+                score -= 24;
+                cholStatus = 'Tinggi';
+                cholColor = 'rose';
+                risks.push({
+                    title: 'Hiperkolesterolemia & Penyakit Jantung',
+                    level: 'Tinggi',
+                    desc: 'Kolesterol tinggi (≥ 240 mg/dL) meningkatkan risiko penyumbatan pembuluh darah (aterosklerosis), penyakit jantung, dan stroke.'
+                });
+                recommendations.push({
+                    title: 'Hindari Lemak Jenuh & Trans',
+                    desc: 'Kurangi jeroan, gorengan, santan kental, dan daging olahan. Rutin berolahraga aerobik minimal 150 menit/minggu.',
+                    category: 'Kontrol Lemak'
+                });
+            }
+
+            paramSummaries.push({
+                label: 'Kolesterol Total',
+                value: cholesterol,
+                unit: 'mg/dL',
+                status: cholStatus,
+                color: cholColor
+            });
+
+            // 5. Evaluasi Tekanan Darah
+            let bpStatus = 'Normal';
+            let bpColor = 'emerald';
+            if (sys < 90 || dia < 60) {
+                score -= 10;
+                bpStatus = 'Rendah';
+                bpColor = 'amber';
+                recommendations.push({
+                    title: 'Jaga Hidrasi & Tekanan Darah',
+                    desc: 'Tekanan darah agak rendah. Pastikan cukup minum air putih dan hindari berdiri terlalu mendadak.',
+                    category: 'Gaya Hidup'
+                });
+            } else if ((sys >= 120 && sys < 140) || (dia >= 80 && dia < 90)) {
+                score -= 8;
+                bpStatus = 'Waspada';
+                bpColor = 'amber';
+            } else if (sys >= 140 || dia >= 90) {
+                score -= 24;
+                bpStatus = 'Tinggi';
+                bpColor = 'rose';
+                risks.push({
+                    title: 'Risiko Hipertensi & Stroke',
+                    level: 'Tinggi',
+                    desc: 'Tekanan darah tinggi membebani kerja jantung dan pembuluh darah, meningkatkan risiko stroke dan gangguan ginjal.'
+                });
+                recommendations.push({
+                    title: 'Batasi Asupan Garam (Natrium)',
+                    desc: 'Batasi garam maksimal 1 sendok teh/hari, hindari makanan instan tinggi natrium, dan kelola stres dengan relaksasi.',
+                    category: 'Kontrol Tensi'
+                });
+            }
+
+            paramSummaries.push({
+                label: 'Tekanan Darah',
+                value: `${sys}/${dia}`,
+                unit: 'mmHg',
+                status: bpStatus,
+                color: bpColor
+            });
+
+            // 6. Evaluasi Jam Tidur & Air Putih
+            let lifestyleIssues = [];
+            if (sleep < 6) {
+                score -= 10;
+                lifestyleIssues.push('kurang tidur');
+                recommendations.push({
+                    title: 'Perbaiki Kualitas Tidur',
+                    desc: 'Usahakan tidur 7–8 jam per malam. Hindari layar gawai 30 menit sebelum tidur agar tubuh lebih segar.',
+                    category: 'Istirahat'
+                });
+            } else if (sleep > 9.5) {
+                score -= 4;
+            }
+
+            if (water < 6) {
+                score -= 8;
+                lifestyleIssues.push('kurang minum air');
+                recommendations.push({
+                    title: 'Tingkatkan Hidrasi Harian',
+                    desc: 'Minum minimal 8 gelas (±2 liter) air putih per hari untuk menjaga fungsi ginjal dan metabolisme tubuh.',
+                    category: 'Hidrasi'
+                });
+            }
+
+            if (lifestyleIssues.length > 0) {
+                risks.push({
+                    title: 'Risiko Dehidrasi & Kelelahan Kronis',
+                    level: 'Sedang',
+                    desc: `Terdeteksi kebiasaan ${lifestyleIssues.join(' dan ')}. Kondisi ini dapat menurunkan konsentrasi dan daya tahan tubuh (imun).`
+                });
+            }
+
+            paramSummaries.push({
+                label: 'Tidur & Hidrasi',
+                value: `${sleep}j / ${water}gl`,
+                unit: 'per hari',
+                status: (sleep >= 6 && water >= 6) ? 'Normal' : 'Waspada',
+                color: (sleep >= 6 && water >= 6) ? 'emerald' : 'amber'
+            });
+
+            // Batasi skor 0 - 100
+            score = Math.max(0, Math.min(100, Math.round(score)));
+
+            // Jika sehat & rekomendasi kosong, tambahkan tips pemeliharaan
+            if (recommendations.length === 0) {
+                recommendations.push(
+                    {
+                        title: 'Pertahankan Pola Makan Seimbang',
+                        desc: 'Lanjutkan konsumsi sayur, buah, protein tanpa lemak, dan batasi gula maupun garam berlebih.',
+                        category: 'Pola Makan'
+                    },
+                    {
+                        title: 'Rutin Berolahraga',
+                        desc: 'Lakukan aktivitas fisik ringan-sedang seperti jalan cepat, lari, atau bersepeda minimal 150 menit per minggu.',
+                        category: 'Kebugaran'
+                    }
+                );
+            }
+
+            // Update UI Skor & Gauge
+            updateScoreUI(score);
+            // Update Kartu Parameter
+            renderParameterCards(paramSummaries);
+            // Update Daftar Risiko
+            renderRisks(risks);
+            // Update Daftar Rekomendasi
+            renderRecommendations(recommendations);
+        }
+
+        function updateScoreUI(score) {
+            const scoreEl = document.getElementById('healthScore');
+            const gaugeCircle = document.getElementById('gaugeCircle');
+            const statusBadge = document.getElementById('statusBadge');
+            const statusDot = document.getElementById('statusDot');
+            const statusTitle = document.getElementById('statusTitle');
+            const statusHeadline = document.getElementById('statusHeadline');
+            const statusDescription = document.getElementById('statusDescription');
+            const scoreGlow = document.getElementById('scoreGlow');
+
+            scoreEl.textContent = score;
+            const circumference = 326.73; // 2 * pi * 52
+            const offset = circumference - (score / 100) * circumference;
+            gaugeCircle.style.strokeDashoffset = offset;
+
+            if (score >= 80) {
+                gaugeCircle.style.stroke = '#10b981'; // Emerald
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2.5 bg-emerald-100 text-emerald-700';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                statusTitle.textContent = 'SEHAT';
+                statusHeadline.textContent = 'Kondisi Tubuh Anda Sangat Baik';
+                statusDescription.textContent = 'Sebagian besar indikator metabolisme, tekanan darah, dan gaya hidup Anda berada dalam rentang ideal. Terus pertahankan kebiasaan baik ini!';
+                scoreGlow.className = 'absolute -right-12 -top-12 w-48 h-48 rounded-full bg-emerald-100/70 blur-2xl pointer-events-none';
+            } else if (score >= 55) {
+                gaugeCircle.style.stroke = '#f59e0b'; // Amber
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2.5 bg-amber-100 text-amber-800';
+                statusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                statusTitle.textContent = 'KURANG SEHAT';
+                statusHeadline.textContent = 'Ada Beberapa Parameter yang Perlu Diperbaiki';
+                statusDescription.textContent = 'Beberapa indikator Anda mulai keluar dari batas normal. Mulailah melakukan penyesuaian pola makan, olahraga, dan istirahat agar tidak berkembang menjadi penyakit.';
+                scoreGlow.className = 'absolute -right-12 -top-12 w-48 h-48 rounded-full bg-amber-100/70 blur-2xl pointer-events-none';
+            } else {
+                gaugeCircle.style.stroke = '#f43f5e'; // Rose/Red
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2.5 bg-rose-100 text-rose-700';
+                statusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                statusTitle.textContent = 'TIDAK SEHAT / BERISIKO SAKIT';
+                statusHeadline.textContent = 'Perlu Perhatian & Perubahan Gaya Hidup Segera';
+                statusDescription.textContent = 'Beberapa parameter utama menunjukkan angka berisiko tinggi. Sangat disarankan untuk mulai menerapkan solusi di bawah ini dan berkonsultasi dengan tenaga medis.';
+                scoreGlow.className = 'absolute -right-12 -top-12 w-48 h-48 rounded-full bg-rose-100/70 blur-2xl pointer-events-none';
+            }
+        }
+
+        function renderParameterCards(items) {
+            const container = document.getElementById('parameterCards');
+            container.innerHTML = items.map(item => {
+                const bgBadge = item.color === 'emerald' ? 'bg-emerald-100 text-emerald-700' :
+                                item.color === 'amber' ? 'bg-amber-100 text-amber-700' :
+                                'bg-rose-100 text-rose-700';
+                const borderCard = item.color === 'rose' ? 'border-rose-200 bg-rose-50/30' :
+                                   item.color === 'amber' ? 'border-amber-200 bg-amber-50/30' :
+                                   'border-slate-100 bg-slate-50/60';
+                return `
+                    <div class="p-3.5 rounded-2xl border ${borderCard} flex flex-col justify-between transition">
+                        <div class="flex items-start justify-between gap-1 mb-2">
+                            <span class="text-[11px] font-semibold text-slate-500 leading-tight">${item.label}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${bgBadge}">${item.status}</span>
+                        </div>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-lg font-extrabold text-slate-900">${item.value}</span>
+                            <span class="text-[10px] font-medium text-slate-400">${item.unit}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRisks(risks) {
+            const container = document.getElementById('riskList');
+            const badge = document.getElementById('riskCountBadge');
+
+            if (risks.length === 0) {
+                badge.textContent = '0 Risiko';
+                badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                container.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-emerald-900">Tidak Ada Peringatan Risiko Penyakit</h4>
+                            <p class="text-xs text-emerald-700 mt-0.5">Semua parameter utama Anda dalam batas aman. Tetap jaga pola hidup sehat dan cek kesehatan rutin!</p>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            badge.textContent = `${risks.length} Risiko Terdeteksi`;
+            badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+
+            container.innerHTML = risks.map(risk => {
+                const isHigh = risk.level === 'Tinggi';
+                const cardClass = isHigh ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/70 border-amber-200';
+                const badgeClass = isHigh ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white';
+                const titleClass = isHigh ? 'text-rose-900' : 'text-amber-900';
+                const descClass = isHigh ? 'text-rose-800/85' : 'text-amber-800/85';
+
+                return `
+                    <div class="p-4 rounded-2xl border ${cardClass} flex items-start gap-3">
+                        <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md shrink-0 mt-0.5 ${badgeClass}">${risk.level}</span>
+                        <div>
+                            <h4 class="text-sm font-bold ${titleClass}">${risk.title}</h4>
+                            <p class="text-xs ${descClass} mt-1 leading-relaxed">${risk.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRecommendations(recs) {
+            const container = document.getElementById('recommendationList');
+            container.innerHTML = recs.map(rec => `
+                <div class="p-4 rounded-2xl bg-teal-50/40 border border-teal-100 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block text-[10px] font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-md mb-2">${rec.category}</span>
+                        <h4 class="text-sm font-bold text-slate-900">${rec.title}</h4>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">${rec.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Jalankan analisis pertama kali saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            analyzeHealth();
+        });
+    </script>
+</body>
+</html>
